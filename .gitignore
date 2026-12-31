@@ -1,23 +1,6 @@
-# 用户运行数据（数据库、配置、密钥、图片缓存、生成图、日志、备份等 — 绝不提交）
 data/
-
-# 本地备份与开发资料（不含在公开仓库内）
-程序备份/
-Claude原始备份/
 发布版/
-交接文档.md
-
-# 图标原图（仅本地重做图标用，运行时只需要 app/icon.ico 与 app/web/icon.png）
-app/icon_source.png
-
-# Python 字节码与临时文件
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-*.bak
+*.exe
+*.zip
+*.pdb
 *.tmp
-*.log
-*.db
-*.db-shm
-*.db-wal

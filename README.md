@@ -13,7 +13,7 @@
 <a href="docs/使用说明.md"><b>📖 使用说明</b></a>
 </p>
 
-<p align="center">免费 · <a href="LICENSE">开源（GPL-3.0）</a> · Windows 10 / 11 · 免装 Python · 所有数据只在你自己的电脑上</p>
+<p align="center">免费 · <a href="LICENSE">开源（GPL-3.0）</a> · Windows 10 / 11 · C# 单文件仅 ~1.7 MB 免装环境 · 所有数据只在你自己的电脑上</p>
 
 ![扣扣米提示词收集器主界面](docs/images/main.png)
 
@@ -49,7 +49,7 @@
 ## 下载使用
 
 1. 在 [GitHub](https://github.com/kokomichanchan/Kokomi-Prompt-Collector/releases/latest) 或 [Gitee](https://gitee.com/kokomichan/Kokomi-Prompt-Collector/releases) 下载 `Kokomi-Prompt-Collector-v版本号.zip`，解压到任意文件夹（不要直接在压缩包预览窗口里运行）。
-2. 双击 **`扣扣米提示词收集器.exe`** 即可使用——无需安装 Python、不弹黑框，程序在右下角托盘运行并自动打开浏览器页面（默认 `http://127.0.0.1:8765/`）。
+2. 双击 **`扣扣米提示词收集器.exe`** 即可使用——单文件零依赖，无需安装 Python 或任何运行库、不弹黑框，程序在右下角托盘运行并自动打开浏览器页面（默认 `http://127.0.0.1:8765/`）。
 3. 保持需要收集的 QQ 群聊窗口打开即可自动开始收集；Windows 提示「已保护你的电脑」时，点「更多信息」→「仍要运行」（程序未购买数字签名）。
 
 界面推荐用 Chrome 或 Edge 打开，右键任务栏右下角托盘图标可随时打开页面、暂停采集或退出。详细用法与常见问题见 **[使用说明](docs/使用说明.md)**。
@@ -58,6 +58,6 @@
 
 - **配套工具**：**[扣扣米原图检索器](https://github.com/kokomichanchan/Kokomi-AI-Image-Finder)**（[Gitee 镜像](https://gitee.com/kokomichan/Kokomi-AI-Image-Finder)）—— 同一套界面风格与 QQ 图片缓存规则，一个收群里的提示词，一个找几十万张本地图里的原图。
 - **隐私**：全部聊天记录、提示词、图片、日志和设置都只保存在程序目录的 `data/` 里，默认纯离线不上传任何内容；检查更新仅发公开 GET 请求，也可在设置里关闭。分享给朋友时请转发官方发行包，切勿打包你自己的 `data/`。
-- **开源**：[GPL-3.0](LICENSE)。源码在 `app/`（后台与网页），开发者可安装 Python 3.10+ 后双击 `启动.bat` 从源码运行。图标和介绍图里的扣扣米形象版权归原作者，不在开源授权范围内。
+- **开源**：[GPL-3.0](LICENSE)。源码在 `src/`（零依赖 C# 后台）和 `assets/`（网页与内嵌资源），运行 `build.ps1` 即可调用 Windows 自带 `.NET 4.8` 编译器 1 秒编出单文件 exe。图标和介绍图里的扣扣米形象版权归原作者，不在开源授权范围内。
 - **反馈**：在 [Issues](https://github.com/kokomichanchan/Kokomi-Prompt-Collector/issues) 里提，附上 `data/运行日志/运行日志.txt` 更容易定位问题。
 - **开发者**：kokomichanchan（作者），由 AI 助手协同编写、测试与打包维护。
