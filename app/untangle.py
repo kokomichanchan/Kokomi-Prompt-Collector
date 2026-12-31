@@ -124,7 +124,7 @@ def restore(content, *, strict=False):
     except ImportError:
         if strict:
             raise
-        log.warning("没有装 numpy 或 Pillow，不能解混淆（重新双击「启动.bat」会自动装）")
+        log.warning("缺少 numpy 或 Pillow，无法解混淆（源码运行请安装依赖）")
     except Exception as e:                 # 图坏了、格式不认识：当作不是
         if strict:
             raise

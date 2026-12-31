@@ -11,8 +11,24 @@ import time
 import urllib.request
 import webbrowser
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(APP_DIR)
+_CUR_DIR = os.path.dirname(os.path.abspath(__file__))
+if _CUR_DIR not in sys.path:
+    sys.path.insert(0, _CUR_DIR)
+import paths  # noqa: E402
+
+# 独立 .exe 模式下的短命内部子进程入口（在建 data/、开日志、抢单实例锁之前立即分流）
+if __name__ == "__main__" and len(sys.argv) >= 2:
+    if sys.argv[1] == "--probe-qq" and len(sys.argv) >= 3:
+        import qqcache
+        qqcache._probe_qq_cli(sys.argv[2:])
+        sys.exit(0)
+    if sys.argv[1] in ("--hidewin-launch", "--hidewin-guard") and len(sys.argv) == 4:
+        import hidewin
+        hidewin._cli(sys.argv[1:])
+        sys.exit(0)
+
+APP_DIR = paths.res_dir()
+ROOT = paths.app_root()
 
 
 def _arg(name, default=None):
@@ -25,8 +41,6 @@ def _arg(name, default=None):
 
 DATA_DIR = os.path.abspath(_arg("--data") or os.path.join(ROOT, "data"))
 os.makedirs(DATA_DIR, exist_ok=True)
-sys.path.insert(0, APP_DIR)
-import paths  # noqa: E402
 _migrated_layout = paths.migrate_data_layout(DATA_DIR)
 if sys.stderr is None:  # 开机启动直接走 pythonw.exe 时没有标准错误，落到 运行日志/错误输出.txt
     try:
@@ -988,7 +1002,7 @@ class App:
                 self.shutdown()
                 threading.Timer(0.5, lambda: os._exit(0)).start()
 
-            self.tray = Tray(os.path.join(ROOT, "app", "icon.ico"), "扣扣米提示词收集器（点一下打开页面）",
+            self.tray = Tray(os.path.join(APP_DIR, "icon.ico"), "扣扣米提示词收集器（点一下打开页面）",
                              on_open=lambda: webbrowser.open(url), on_quit=quit_app,
                              is_paused=lambda: bool(self.settings.get("paused")), on_toggle_pause=toggle_pause,
                              hidden_count=lambda: len(self.hider.items),

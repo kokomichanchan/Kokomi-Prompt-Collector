@@ -39,7 +39,8 @@ def _cache_dir(data_dir):
 
 DEFAULT_GITHUB_REPO = "kokomichanchan/Kokomi-Prompt-Collector"
 DEFAULT_GITEE_REPO = "kokomichan/Kokomi-Prompt-Collector"
-ASSET_RE = re.compile(r"^Kokomi-Prompt-Collector-v\d+(?:\.\d+){1,2}\.zip$", re.I)
+EXE_NAME = "扣扣米提示词收集器.exe"
+ASSET_RE = re.compile(r"^Kokomi-Prompt-Collector-v\d+(?:\.\d+){1,2}(?:-win64)?\.zip$", re.I)
 SHA256_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DETACHED = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
@@ -183,7 +184,7 @@ def verify_and_extract_zip(zip_path, expect_sha256, expect_size, out_dir):
         shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
 
-    has_main = False
+    has_entry = False
     root_real = os.path.realpath(out_dir)
     with zipfile.ZipFile(zip_path, "r") as zf:
         entries = [i for i in zf.infolist() if not i.is_dir()]
@@ -195,10 +196,10 @@ def verify_and_extract_zip(zip_path, expect_sha256, expect_size, out_dir):
                 raise ValueError(f"更新包包含非法路径：{info.filename}")
             parsed_entries.append((info, parts))
 
-        # 若压缩包整体包在单一顶层目录里（如 扣扣米提示词收集器-v1.01/app/...），自动剥离这一层
+        # 若压缩包整体包在单一顶层目录里（如 扣扣米提示词收集器-v1.01/app/... 或 扣扣米提示词收集器-v1.01/扣扣米提示词收集器.exe），自动剥离这一层
         top_dirs = {parts[0] for _, parts in parsed_entries if len(parts) >= 2}
         all_nested = bool(parsed_entries) and all(len(parts) >= 2 for _, parts in parsed_entries)
-        strip_top = all_nested and len(top_dirs) == 1 and next(iter(top_dirs)).lower() not in ("app", "data")
+        strip_top = all_nested and len(top_dirs) == 1 and next(iter(top_dirs)).lower() not in ("app", "data", "_internal")
 
         for info, parts in parsed_entries:
             if strip_top:
@@ -213,11 +214,12 @@ def verify_and_extract_zip(zip_path, expect_sha256, expect_size, out_dir):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             with zf.open(info, "r") as src, open(dst, "wb") as out:
                 shutil.copyfileobj(src, out, length=1024 * 1024)
-            if "/".join(parts).lower() == "app/main.py":
-                has_main = True
+            joined = "/".join(parts).lower()
+            if joined == "app/main.py" or joined == EXE_NAME.lower():
+                has_entry = True
 
-    if not has_main:
-        raise ValueError("更新包缺少核心文件 app/main.py，拒绝安装")
+    if not has_entry:
+        raise ValueError("更新包缺少核心程序文件，拒绝安装")
     return out_dir
 
 
@@ -270,6 +272,105 @@ def rollback_from_backup(root_dir, backup_dir):
     if os.path.isfile(ver_bak):
         shutil.copy2(ver_bak, os.path.join(root_dir, "version.txt"))
     return True
+
+
+def _write_frozen_apply_ps1(ps1_path, root_dir, data_dir, stage_dir, old_pid, port, from_ver, to_ver):
+    """独立 .exe 版本的无窗更新与探活回滚脚本（UTF-8 BOM，兼容中文路径，无需本机安装 Python）。"""
+    def _q(s):
+        return "'" + str(s).replace("'", "''") + "'"
+
+    script = f"""$ErrorActionPreference = 'Stop'
+$root = {_q(root_dir)}
+$dataDir = {_q(data_dir)}
+$stage = {_q(stage_dir)}
+$stageRoot = Split-Path -Parent $stage
+$oldPid = {int(old_pid)}
+$port = {int(port)}
+$fromVer = {_q(from_ver)}
+$toVer = {_q(to_ver)}
+$exeName = {_q(EXE_NAME)}
+$bakDir = Join-Path $dataDir '内部缓存\\update_backup\\prev'
+$exeDst = Join-Path $root $exeName
+$intDst = Join-Path $root '_internal'
+$verDst = Join-Path $root 'version.txt'
+
+# 等旧 .exe 退出释放句柄（最多 20 秒）
+for ($i = 0; $i -lt 40; $i++) {{
+    if (-not (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) {{ break }}
+    Start-Sleep -Milliseconds 500
+}}
+Start-Sleep -Milliseconds 400
+
+function Restore-Prev {{
+    try {{
+        if (Test-Path (Join-Path $bakDir $exeName)) {{ Copy-Item -Force (Join-Path $bakDir $exeName) $exeDst }}
+        if (Test-Path (Join-Path $bakDir '_internal')) {{
+            if (Test-Path $intDst) {{ Remove-Item -Recurse -Force $intDst -ErrorAction SilentlyContinue }}
+            Copy-Item -Recurse -Force (Join-Path $bakDir '_internal') $intDst
+        }}
+        if (Test-Path (Join-Path $bakDir 'version.txt')) {{ Copy-Item -Force (Join-Path $bakDir 'version.txt') $verDst }}
+    }} catch {{}}
+}}
+
+try {{
+    if (Test-Path $bakDir) {{ Remove-Item -Recurse -Force $bakDir -ErrorAction SilentlyContinue }}
+    New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+    if (Test-Path $exeDst) {{ Copy-Item -Force $exeDst (Join-Path $bakDir $exeName) }}
+    if (Test-Path $intDst) {{ Copy-Item -Recurse -Force $intDst (Join-Path $bakDir '_internal') }}
+    if (Test-Path $verDst) {{ Copy-Item -Force $verDst (Join-Path $bakDir 'version.txt') }}
+
+    if (Test-Path (Join-Path $stage '_internal')) {{
+        if (Test-Path $intDst) {{ Remove-Item -Recurse -Force $intDst }}
+        Copy-Item -Recurse -Force (Join-Path $stage '_internal') $intDst
+    }}
+    Get-ChildItem -Force $stage | ForEach-Object {{
+        $n = $_.Name.ToLower()
+        if ($n -in @('data', '.git', '_internal', '程序备份', 'claude原始备份')) {{ return }}
+        $target = Join-Path $root $_.Name
+        if ($_.PSIsContainer) {{
+            if (Test-Path $target) {{ Remove-Item -Recurse -Force $target -ErrorAction SilentlyContinue }}
+            Copy-Item -Recurse -Force $_.FullName $target
+        }} else {{
+            Copy-Item -Force $_.FullName $target
+        }}
+    }}
+}} catch {{
+    Restore-Prev
+    if (Test-Path $exeDst) {{ Start-Process -FilePath $exeDst -ArgumentList '--no-browser' -WorkingDirectory $root -WindowStyle Hidden }}
+    exit 2
+}}
+
+Start-Process -FilePath $exeDst -ArgumentList '--no-browser' -WorkingDirectory $root -WindowStyle Hidden
+
+$alive = $false
+$client = New-Object System.Net.WebClient
+$client.Proxy = $null
+for ($i = 0; $i -lt 40; $i++) {{
+    Start-Sleep -Milliseconds 600
+    try {{
+        $resp = $client.DownloadString("http://127.0.0.1:$port/api/status")
+        if ($resp -and $resp.Contains('"counts"')) {{ $alive = $true; break }}
+    }} catch {{}}
+}}
+$client.Dispose()
+
+if ($alive) {{
+    $marker = Join-Path $dataDir '内部缓存\\updated.json'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $marker) | Out-Null
+    $ts = [int][double]::Parse((Get-Date -UFormat %s))
+    $json = ConvertTo-Json @{{ from = $fromVer; to = $toVer; at = $ts }} -Compress
+    [IO.File]::WriteAllText($marker, $json, [Text.UTF8Encoding]::new($false))
+    Remove-Item -Recurse -Force $stageRoot -ErrorAction SilentlyContinue
+    exit 0
+}}
+
+Restore-Prev
+Start-Process -FilePath $exeDst -ArgumentList '--no-browser' -WorkingDirectory $root -WindowStyle Hidden
+exit 3
+"""
+    with open(ps1_path, "w", encoding="utf-8-sig") as f:
+        f.write(script)
+    return ps1_path
 
 
 def _probe_alive(port, timeout_sec=20):
@@ -482,20 +583,28 @@ class Updater:
                 with self._lock:
                     self.progress = f"正在静默应用 v{info.get('latest')} 并重启后台…"
 
-                pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-                exe = pyw if os.path.exists(pyw) else sys.executable
-                helper_copy = os.path.join(stage_root, "apply_helper.py")
-                shutil.copy2(os.path.abspath(__file__), helper_copy)
-                cmd = [
-                    exe, helper_copy, "--apply",
-                    "--root", self.root_dir,
-                    "--data", self.data_dir,
-                    "--stage", unpacked,
-                    "--pid", str(os.getpid()),
-                    "--port", str(port),
-                    "--from-ver", self.current,
-                    "--to-ver", str(info.get("latest") or ""),
-                ]
+                if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(unpacked, EXE_NAME)):
+                    ps1 = os.path.join(stage_root, "apply_frozen.ps1")
+                    _write_frozen_apply_ps1(ps1, self.root_dir, self.data_dir, unpacked,
+                                            os.getpid(), port, self.current, str(info.get("latest") or ""))
+                    cmd = ["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", ps1]
+                elif getattr(sys, "frozen", False):
+                    raise RuntimeError("该更新包不包含 Windows .exe 程序，请前往发布页手动下载")
+                else:
+                    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+                    exe = pyw if os.path.exists(pyw) else sys.executable
+                    helper_copy = os.path.join(stage_root, "apply_helper.py")
+                    shutil.copy2(os.path.abspath(__file__), helper_copy)
+                    cmd = [
+                        exe, helper_copy, "--apply",
+                        "--root", self.root_dir,
+                        "--data", self.data_dir,
+                        "--stage", unpacked,
+                        "--pid", str(os.getpid()),
+                        "--port", str(port),
+                        "--from-ver", self.current,
+                        "--to-ver", str(info.get("latest") or ""),
+                    ]
                 subprocess.Popen(cmd, cwd=stage_root, creationflags=DETACHED | NO_WINDOW,
                                  close_fds=True, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

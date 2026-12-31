@@ -219,7 +219,10 @@ def _probe_pids(pids, timeout=PROBE_TIMEOUT):
     """在独立短命子进程中探测多个 QQ 主进程的登录账号与图片目录：不占 GIL、退出即释放全部内存。"""
     if not pids:
         return {}
-    cmd = [_probe_python(), "-B", os.path.abspath(__file__), "--probe-qq", *[str(int(x)) for x in pids]]
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable, "--probe-qq", *[str(int(x)) for x in pids]]
+    else:
+        cmd = [_probe_python(), "-B", os.path.abspath(__file__), "--probe-qq", *[str(int(x)) for x in pids]]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
@@ -527,13 +530,17 @@ class QQImageCache:
         return s
 
 
-if __name__ == "__main__" and len(sys.argv) >= 3 and sys.argv[1] == "--probe-qq":
-    _out = {}
-    for _arg in sys.argv[2:]:
+def _probe_qq_cli(args):
+    out = {}
+    for a in args:
         try:
-            _pid = int(_arg)
-            _out[str(_pid)] = _look_qq(psutil.Process(_pid))
+            pid = int(a)
+            out[str(pid)] = _look_qq(psutil.Process(pid))
         except Exception:
             continue
-    sys.stdout.write(json.dumps(_out, ensure_ascii=False))
+    sys.stdout.write(json.dumps(out, ensure_ascii=False))
     sys.stdout.flush()
+
+
+if __name__ == "__main__" and len(sys.argv) >= 3 and sys.argv[1] == "--probe-qq":
+    _probe_qq_cli(sys.argv[2:])

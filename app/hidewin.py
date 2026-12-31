@@ -209,10 +209,15 @@ class Hider:
         """确保看门进程开着。中间隔一个马上退出的进程去开它，这样在任务管理器里“结束进程树”也不会把它一起结束掉。"""
         if self.guarded():
             return
-        exe = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
         try:
-            subprocess.Popen([exe if os.path.exists(exe) else sys.executable, os.path.abspath(__file__), "--launch", str(os.getpid()), self.data_dir],
-                             creationflags=0x08000000, close_fds=True, cwd=os.path.dirname(os.path.abspath(__file__)),
+            if getattr(sys, "frozen", False):
+                cmd = [sys.executable, "--hidewin-launch", str(os.getpid()), self.data_dir]
+                cwd = os.path.dirname(os.path.abspath(sys.executable))
+            else:
+                exe = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+                cmd = [exe if os.path.exists(exe) else sys.executable, os.path.abspath(__file__), "--launch", str(os.getpid()), self.data_dir]
+                cwd = os.path.dirname(os.path.abspath(__file__))
+            subprocess.Popen(cmd, creationflags=0x08000000, close_fds=True, cwd=cwd,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
             log.exception("看门进程没能打开")
@@ -268,9 +273,15 @@ def _guard(pid, data_dir):
         Hider(data_dir)        # 打开时发现有藏着的就会放回来
 
 
-if __name__ == "__main__" and len(sys.argv) == 4:
-    if sys.argv[1] == "--launch":
-        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--guard", *sys.argv[2:]], creationflags=0x08000000, close_fds=True,
+def _cli(argv):
+    if len(argv) == 3 and argv[0] in ("--launch", "--hidewin-launch"):
+        cmd = ([sys.executable, "--hidewin-guard", *argv[1:]] if getattr(sys, "frozen", False)
+               else [sys.executable, os.path.abspath(__file__), "--guard", *argv[1:]])
+        subprocess.Popen(cmd, creationflags=0x08000000, close_fds=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif sys.argv[1] == "--guard":
-        _guard(int(sys.argv[2]), sys.argv[3])
+    elif len(argv) == 3 and argv[0] in ("--guard", "--hidewin-guard"):
+        _guard(int(argv[1]), argv[2])
+
+
+if __name__ == "__main__" and len(sys.argv) == 4:
+    _cli(sys.argv[1:])

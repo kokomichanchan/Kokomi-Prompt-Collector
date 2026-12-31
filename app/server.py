@@ -14,8 +14,9 @@ import untangle
 from detector import CAT
 from store import missing_card_fields
 
+import paths
 log = logging.getLogger("server")
-WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+WEB_DIR = os.path.join(paths.res_dir(), "web")
 EDITABLE = {"scan_interval", "ai_enabled", "ai_model", "ai_effort", "include_self", "paused", "rule_accept",
             "candidate", "offline_accept", "screen_guard", "keep_bottom", "link_images", "find_uin", "qq_pic_dir",
             "ai_backend", "ai_fallback_1", "ai_fallback_2", "ai_fallback_refusal",
@@ -243,7 +244,7 @@ def make_handler(app):
                         pass
                     return self._send(200, page, "text/html; charset=utf-8")
                 if u.path in ("/favicon.ico", "/icon.png"):   # 网页标签图标（用 make_icon.py 生成）
-                    path = os.path.join(os.path.dirname(WEB_DIR), "icon.ico") if u.path == "/favicon.ico" else os.path.join(WEB_DIR, "icon.png")
+                    path = os.path.join(paths.res_dir(), "icon.ico") if u.path == "/favicon.ico" else os.path.join(WEB_DIR, "icon.png")
                     if not os.path.exists(path):
                         return self._send(404, {"error": "not found"})
                     with open(path, "rb") as f:

@@ -11,11 +11,17 @@ from tagdict import TAGS
 
 # ---------------------------------------------------------------- 从真实提示词里学到的词表（build_lexicon.py 生成）
 def _load_lexicon():
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lexicon.json"), encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+    import paths
+    for cand in (
+        os.path.join(paths.res_dir(), "lexicon.json"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "lexicon.json"),
+    ):
+        try:
+            with open(cand, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            continue
+    return {}
 
 
 _LEX = _load_lexicon()

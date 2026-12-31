@@ -1615,7 +1615,7 @@ async function refreshStatus(){
   const seq=++statusRequest;
   let s; try{ s=await api("/api/status") }catch(e){
     if(seq!==statusRequest) return;
-    $("#pillQQ").innerHTML=`<i class="dot bad"></i><span>后台程序没在运行，请重新双击「启动.bat」</span>`; return; }
+    $("#pillQQ").innerHTML=`<i class="dot bad"></i><span>后台程序没在运行，请重新打开收集器</span>`; return; }
   if(seq!==statusRequest) return;
   const first=!S.status; S.status=s;
   const mine=document.body.dataset.ver; $("#oldPage").hidden=!mine||!s.page||s.page===mine;   // 网页改过，开着的还是旧的
@@ -4037,7 +4037,7 @@ $("#pillAutoStart").onclick=()=>setAutoStartState(!S.status?.autostart);
 $("#btnQuit").onclick=()=>confirmInPlace($("#btnQuit"),"再点一次退出（会停止采集）",doQuit);
 async function doQuit(){
   await api("/api/quit",{}).catch(()=>{}); clearInterval(timer);
-  document.body.innerHTML=`<div class="empty" style="margin-top:80px"><h3>扣扣米提示词收集器已退出</h3>需要时双击「启动.bat」重新打开。数据都保存着。</div>`; }
+  document.body.innerHTML=`<div class="empty" style="margin-top:80px"><h3>扣扣米提示词收集器已退出</h3>需要时重新打开收集器即可。数据都保存着。</div>`; }
 
 // ---------------- 拖动：左右宽度、卡片原文高度
 const LISTW_DEF=420, BOXH_DEF=180;

@@ -11,6 +11,26 @@
 """
 import os
 import shutil
+import sys
+
+
+def is_frozen():
+    """是否处于 PyInstaller 打包后的独立 .exe 运行态。"""
+    return bool(getattr(sys, "frozen", False))
+
+
+def app_root():
+    """程序根目录（存放 data/、version.txt；独立 .exe 时为 exe 所在目录，源码运行时为项目根目录）。"""
+    if is_frozen():
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def res_dir():
+    """内置资源目录（存放 web/、icon.ico、lexicon.json；独立 .exe 时在 _internal/）。"""
+    if is_frozen():
+        return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(sys.executable)))
+    return os.path.dirname(os.path.abspath(__file__))
 
 PREVIEWS_DIR = "生成图"
 IMAGES_DIR = "群友原图"

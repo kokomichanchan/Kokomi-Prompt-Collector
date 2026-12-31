@@ -22,6 +22,8 @@ def _pythonw():
 
 
 def command(main_py=MAIN_PY):
+    if getattr(sys, "frozen", False):
+        return f'"{os.path.abspath(sys.executable)}" --no-browser --autostart'
     return f'"{_pythonw()}" "{os.path.abspath(main_py)}" --no-browser --autostart'
 
 
@@ -81,7 +83,15 @@ def fix_path(main_py=MAIN_PY):
     raw = _read_raw()
     if not raw:
         return
-    _, script = _parse_paths(raw)
+    exe, script = _parse_paths(raw)
+    if getattr(sys, "frozen", False):
+        cur_exe = os.path.abspath(sys.executable)
+        if not exe or os.path.normcase(os.path.dirname(os.path.abspath(exe))) != os.path.normcase(os.path.dirname(cur_exe)):
+            return
+        want = command()
+        if raw != want:
+            set_enabled(True)
+        return
     if not script:
         return
     cur = os.path.abspath(main_py)

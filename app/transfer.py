@@ -319,7 +319,7 @@ def export_excel(store, data_dir, nai, linker, fav_only=False):
         from openpyxl.styles import Alignment, Font, PatternFill
         from openpyxl.utils import get_column_letter
     except ImportError as e:
-        raise RuntimeError("缺少 openpyxl 组件，无法导出 Excel（请双击「启动.bat」自动安装，或运行 pip install openpyxl）") from e
+        raise RuntimeError("缺少 openpyxl 组件，无法导出 Excel（源码运行请先执行 pip install openpyxl）") from e
 
     cards = collect_export_cards(store, fav_only=fav_only)
     wb = Workbook()

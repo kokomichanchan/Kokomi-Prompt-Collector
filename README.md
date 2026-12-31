@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/kokomichanchan/Kokomi-Prompt-Collector?style=flat-square&color=f0d080&label=最新版本)](https://github.com/kokomichanchan/Kokomi-Prompt-Collector/releases/latest)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square)](#快速开始)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](#快速开始)
+[![Runtime](https://img.shields.io/badge/开箱即用-独立%20exe%20免装%20Python-22c55e?style=flat-square)](#快速开始)
 [![Privacy](https://img.shields.io/badge/数据存储-纯本机%20data%2F-4caf50?style=flat-square)](#隐私与安全)
 
 <p>
@@ -98,22 +98,30 @@ QQ 绘画交流群刷屏极快：群友刚发完一张好看的图和一长串�
 
 ---
 
-## 快速开始
+## 快速开始（免装 Python，解压即用）
 
-### 1. 准备环境
-
-- **操作系统**：Windows 10 / 11
-- **QQ 版本**：新版 QQ（QQNT 9.9 及以上）
-- **Python**：安装 [Python 3.10 或更高版本](https://www.python.org/downloads/)（安装界面务必勾选 **`Add python.exe to PATH`**）
-
-### 2. 下载与启动
+- **系统要求**：Windows 10 / 11 + 新版 QQ（QQNT 9.9 及以上）
+- **无需安装 Python、无需配置环境**
 
 1. 前往 **[GitHub Releases](https://github.com/kokomichanchan/Kokomi-Prompt-Collector/releases/latest)**（或国内镜像 **[Gitee 发行版](https://gitee.com/kokomichan/Kokomi-Prompt-Collector/releases)**）下载 `Kokomi-Prompt-Collector-v版本号.zip`。
-2. 解压到任意常用文件夹（请勿解压在压缩软件临时目录里）。
-3. 双击 **`启动.bat`**：首次启动会自动安装依赖（`uiautomation`、`comtypes`、`psutil`、`Pillow`、`numpy`、`openpyxl`，自动切清华/阿里镜像），随后在后台托盘运行并自动打开浏览器页面（默认 `http://127.0.0.1:8765/`）。
+2. **解压**到任意常用文件夹（请勿直接在压缩软件临时窗口里双击运行）。
+3. 双击 **`扣扣米提示词收集器.exe`**：程序在右下角托盘静默运行，自动打开本地网页（默认 `http://127.0.0.1:8765/`）。
 4. 保持需要收集的 QQ 群聊窗口打开即可自动开始收集。
 
-> 停止程序：右键任务栏右下角托盘图标 →「退出」，或直接双击 **`停止.bat`**。
+> **停止程序**：右键任务栏右下角心海托盘图标 →「退出 → 确认退出」，或在网页「设置 → 数据」里点「退出」。
+
+<details>
+<summary>开发者：从源码运行 / 自行打包（需要 Python 3.10+）</summary>
+
+```powershell
+git clone https://github.com/kokomichanchan/Kokomi-Prompt-Collector.git
+cd Kokomi-Prompt-Collector
+# 方式一：双击 启动.bat（自动安装依赖并启动）
+# 方式二：手动运行单元测试
+python -m unittest discover -s app/tests -v
+```
+
+</details>
 
 更多进阶配置（挡住也刷新、AI 接入与补位、生图换角色、常见问题排查）请阅读 **[完整使用说明](docs/使用说明.md)**。
 
@@ -128,19 +136,16 @@ QQ 绘画交流群刷屏极快：群友刚发完一张好看的图和一长串�
 
 ---
 
-## 目录结构
+## 目录结构（发行包）
 
 ```text
-扣扣米提示词收集器/
-├─ 启动.bat              双击启动（自动装依赖 + 托盘后台运行 + 打开本地网页）
-├─ 停止.bat              双击优雅停止后台程序
-├─ version.txt           当前版本号（供自动更新比对）
-├─ docs/
-│  ├─ preview_overview.jpg
-│  ├─ preview_workflow.jpg
-│  ├─ preview_flow.jpg
-│  └─ 使用说明.md         完整使用说明
-└─ app/                  程序源码、前端单页与 120 项离线单元测试（data/ 首次运行自动生成）
+扣扣米提示词收集器-v1.00/
+├─ 扣扣米提示词收集器.exe   双击直接运行（无黑框、自动托盘常驻并打开网页）
+├─ _internal/              内置运行环境与依赖库（请勿删除）
+├─ version.txt             当前版本号（供自动更新比对）
+├─ 使用说明.md              完整使用说明
+├─ LICENSE                 GPL-3.0 开源协议
+└─ data/                   （首次运行自动生成）你的本地词库、图片、日志与设置
 ```
 
 ---

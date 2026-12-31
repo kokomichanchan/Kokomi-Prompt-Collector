@@ -136,6 +136,28 @@ class TestUpdater(unittest.TestCase):
             self.assertEqual(r.returncode, 1, msg=r.stderr)
             self.assertNotIn("ModuleNotFoundError", r.stderr)
 
+    def test_verify_frozen_exe_zip_and_ps1_utf8_bom(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zpath = os.path.join(tmp, "Kokomi-Prompt-Collector-v1.01.zip")
+            sha, size = _make_zip(zpath, {
+                "扣扣米提示词收集器-v1.01/扣扣米提示词收集器.exe": "MZ-FAKE-EXE",
+                "扣扣米提示词收集器-v1.01/_internal/web/index.html": "<html></html>",
+                "扣扣米提示词收集器-v1.01/version.txt": "1.01\n",
+                "扣扣米提示词收集器-v1.01/data/prompts.db": "MUST_SKIP",
+            })
+            out = os.path.join(tmp, "unpacked")
+            updater.verify_and_extract_zip(zpath, sha, size, out)
+            self.assertTrue(os.path.isfile(os.path.join(out, updater.EXE_NAME)))
+            self.assertTrue(os.path.isfile(os.path.join(out, "_internal", "web", "index.html")))
+            self.assertFalse(os.path.exists(os.path.join(out, "data")))
+
+            ps1 = os.path.join(tmp, "apply_frozen.ps1")
+            updater._write_frozen_apply_ps1(ps1, tmp, os.path.join(tmp, "data"), out, 99999, 8765, "1.00", "1.01")
+            with open(ps1, "rb") as f:
+                raw = f.read()
+            self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), "PowerShell 5.1 需要 UTF-8 BOM 才能正确读取中文路径")
+            self.assertIn(updater.EXE_NAME.encode("utf-8"), raw)
+
 
 class TestAutoPurge(unittest.TestCase):
     def test_maybe_auto_purge_rules_and_cooldown(self):
